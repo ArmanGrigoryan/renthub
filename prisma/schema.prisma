@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  STAFF // front desk and workshop
+}
+
+enum ReservationStatus {
+  CONFIRMED
+  CHECKED_OUT
+  RETURNED
+  CANCELLED
+}
+
+enum Condition {
+  GOOD
+  MINOR_DAMAGE
+  MAJOR_DAMAGE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(STAFF)
+  createdAt    DateTime @default(now())
+}
+
+model Category {
+  id        String      @id @default(cuid())
+  slug      String      @unique
+  nameEn    String
+  nameNl    String
+  nameFr    String
+  sortOrder Int         @default(0)
+  equipment Equipment[]
+}
+
+model Equipment {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  nameEn       String
+  nameNl       String
+  nameFr       String
+  descEn       String
+  descNl       String
+  descFr       String
+  /// One specification per line, "Label: value" (same text in every language).
+  specs        String
+  categoryId   String
+  category     Category    @relation(fields: [categoryId], references: [id])
+  dailyCents   Int
+  depositCents Int
+  active       Boolean     @default(true)
+  units        Unit[]
+}
+
+/// One physical item that can be rented (e.g. "DRL-01").
+model Unit {
+  id          String             @id @default(cuid())
+  code        String             @unique
+  equipmentId String
+  equipment   Equipment          @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  active      Boolean            @default(true)
+  reservations Reservation[]
+  blocks      MaintenanceBlock[]
+}
+
+model AddOn {
+  id         String             @id @default(cuid())
+  nameEn     String
+  nameNl     String
+  nameFr     String
+  priceCents Int
+  active     Boolean            @default(true)
+  lines      ReservationAddOn[]
+}
+
+/// Dates are inclusive: a rental from the 10th to the 12th occupies three days.
+model MaintenanceBlock {
+  id        String   @id @default(cuid())
+  unitId    String
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  reason    String
+  createdAt DateTime @default(now())
+}
+
+model Customer {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  phone        String?
+  createdAt    DateTime      @default(now())
+  reservations Reservation[]
+}
+
+model Reservation {
+  id               String             @id @default(cuid())
+  resNo            Int                @unique @default(autoincrement())
+  token            String             @unique
+  unitId           String
+  unit             Unit               @relation(fields: [unitId], references: [id])
+  customerId       String
+  customer         Customer           @relation(fields: [customerId], references: [id])
+  startDate        DateTime           @db.Date
+  endDate          DateTime           @db.Date
+  status           ReservationStatus  @default(CONFIRMED)
+  days             Int
+  dailyCents       Int // rate at the time of booking
+  rentalCents      Int // after any long-rental discount
+  addOnsCents      Int
+  totalCents       Int
+  depositCents     Int
+  cancelFeeCents   Int                @default(0)
+  checkedOutAt     DateTime?
+  returnedAt       DateTime?
+  depositRetainedCents Int            @default(0)
+  depositRefundedCents Int            @default(0)
+  extraDueCents    Int                @default(0) // damage + late fees beyond the deposit
+  locale           String             @default("en")
+  createdAt        DateTime           @default(now())
+  addOns           ReservationAddOn[]
+  damage           DamageReport?
+}
+
+model ReservationAddOn {
+  id            String      @id @default(cuid())
+  reservationId String
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  addOnId       String
+  addOn         AddOn       @relation(fields: [addOnId], references: [id])
+  priceCents    Int
+}
+
+/// The condition recorded when a unit comes back. GOOD returns also get a row so the history is complete.
+model DamageReport {
+  id            String      @id @default(cuid())
+  reservationId String      @unique
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  condition     Condition
+  notes         String?
+  chargeCents   Int         @default(0)
+  lateFeeCents  Int         @default(0)
+  createdAt     DateTime    @default(now())
+}
+
+model Setting {
+  id             Int @id
+  cancelFreeDays Int @default(2) // free cancellation up to this many days before the start
+  cancelFeePct   Int @default(50) // fee (% of the rental total) when cancelling later
+  longRentalDays Int @default(7) // from this many days the long-rental discount applies
+  longRentalPct  Int @default(10)
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  entity    String
+  entityId  String?
+  detail    String?
+  createdAt DateTime @default(now())
+}
