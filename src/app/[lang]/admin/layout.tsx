@@ -16,11 +16,12 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
   const n = d.admin.nav;
   const items = [
     ["", n.dashboard],
-    ["/products", n.products],
-    ["/stock", n.stock],
-    ["/movements", n.movements],
-    ["/enquiries", n.enquiries],
-    ...(user.role === "OWNER" ? [["/setup", n.setup], ["/activity", n.activity]] : []),
+    ["/calendar", n.calendar],
+    ["/reservations", n.reservations],
+    ["/equipment", n.equipment],
+    ["/customers", n.customers],
+    ["/damage", n.damage],
+    ...(user.role === "OWNER" ? [["/activity", n.activity]] : []),
   ];
   async function out() {
     "use server";
@@ -41,7 +42,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
           </form>
         </nav>
       </aside>
-      <section>{children}</section>
+      <section className="min-w-0">{children}</section>
     </div>
   );
 }

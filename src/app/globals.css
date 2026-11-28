@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
-/* StockPilot identity: navy and cobalt on cool grey. */
+/* RentHub identity: warm charcoal and burnt orange on sand. */
 :root {
-  --bg: #f4f6fb;
+  --bg: #f7f5ef;
   --surface: #ffffff;
-  --ink: #14213d;
-  --muted: #566178;
-  --line: #d7deec;
-  --brass: #2a47c9;
+  --ink: #2b2a22;
+  --muted: #5f5c4d;
+  --line: #e3dccb;
+  --brass: #b9500a;
   --brass-ink: #ffffff;
-  --charcoal: #14213d;
+  --charcoal: #2b2a22;
   --danger: #a3261c;
   --ok: #2f6b3a;
 }

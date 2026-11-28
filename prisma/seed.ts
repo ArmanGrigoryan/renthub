@@ -51,16 +51,16 @@ async function main() {
   await db.user.create({ data: { email: "desk@renthub.demo", name: "Demo Front Desk", passwordHash: hash, role: "STAFF" } });
   await db.setting.create({ data: { id: 1 } });
 
-  const categories = [];
+  const categories: Awaited<ReturnType<typeof db.category.create>>[] = [];
   for (const [i, c] of cats.entries()) categories.push(await db.category.create({ data: { ...c, sortOrder: i } }));
   const unit: Record<string, { id: string; daily: number; deposit: number }> = {};
   for (const e of equipment) {
     const row = await db.equipment.create({ data: { slug: e.slug, nameEn: e.en, nameNl: e.nl, nameFr: e.fr, descEn: e.dEn, descNl: e.dNl, descFr: e.dFr, specs: e.specs, categoryId: categories[e.cat].id, dailyCents: e.daily, depositCents: e.deposit } });
     for (const code of e.units) unit[code] = { id: (await db.unit.create({ data: { code, equipmentId: row.id } })).id, daily: e.daily, deposit: e.deposit };
   }
-  const ao = [];
+  const ao: Awaited<ReturnType<typeof db.addOn.create>>[] = [];
   for (const a of addOns) ao.push(await db.addOn.create({ data: { nameEn: a.en, nameNl: a.nl, nameFr: a.fr, priceCents: a.price } }));
-  const cust = [];
+  const cust: Awaited<ReturnType<typeof db.customer.create>>[] = [];
   for (const [i, n] of people.entries()) cust.push(await db.customer.create({ data: { name: n, email: `demo.renter${i + 1}@example.com` } }));
 
   const today = new Date().toISOString().slice(0, 10);
